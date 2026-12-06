@@ -1,0 +1,90 @@
+{
+  "concept": "releve_compte+facture",
+  "mapping": {
+    "date_operation": "releve_compte.date_operation",
+    "intitulé": "releve_compte.libelle_operation",
+    "valeur": "releve_compte.montant_operation",
+    "solde": "releve_compte.solde",
+    "IBAN": "releve_compte.iban",
+    "CURRENCY": "releve_compte.devise",
+    "Id Facture": "facture.numero_facture",
+    "émise le": "facture.date_emission",
+    "Destinataire": "facture.client",
+    "Identifiant Entreprise": "facture.siret_client",
+    "base ht": "facture.montant_ht",
+    "taux": "facture.taux_tva",
+    "montant ttc": "facture.montant_ttc"
+  },
+  "errors": [
+    {
+      "row": 30,
+      "column": "montant ttc",
+      "kind": "rule"
+    },
+    {
+      "row": 40,
+      "column": "taux",
+      "kind": "category"
+    },
+    {
+      "row": 43,
+      "column": "base ht",
+      "kind": "outlier"
+    },
+    {
+      "row": 66,
+      "column": "IBAN",
+      "kind": "pattern"
+    },
+    {
+      "row": 84,
+      "column": "base ht",
+      "kind": "type"
+    },
+    {
+      "row": 91,
+      "column": "CURRENCY",
+      "kind": "category"
+    },
+    {
+      "row": 121,
+      "column": "base ht",
+      "kind": "type"
+    },
+    {
+      "row": 130,
+      "column": "base ht",
+      "kind": "outlier"
+    },
+    {
+      "row": 132,
+      "column": "date_operation",
+      "kind": "type"
+    },
+    {
+      "row": 146,
+      "column": "montant ttc",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 157,
+      "column": "montant ttc",
+      "kind": "rule"
+    },
+    {
+      "row": 171,
+      "column": "montant ttc",
+      "kind": "rule"
+    },
+    {
+      "row": 178,
+      "column": "Identifiant Entreprise",
+      "kind": "pattern"
+    },
+    {
+      "row": 197,
+      "column": "date_operation",
+      "kind": "type"
+    }
+  ]
+}

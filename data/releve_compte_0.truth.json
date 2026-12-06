@@ -1,0 +1,58 @@
+{
+  "concept": "releve_compte",
+  "mapping": {
+    "transaction date": "releve_compte.date_operation",
+    "intitulé": "releve_compte.libelle_operation",
+    "amount": "releve_compte.montant_operation",
+    "BALANCE": "releve_compte.solde",
+    "IBAN": "releve_compte.iban",
+    "Monnaie": "releve_compte.devise"
+  },
+  "errors": [
+    {
+      "row": 0,
+      "column": "Monnaie",
+      "kind": "category"
+    },
+    {
+      "row": 20,
+      "column": "amount",
+      "kind": "type"
+    },
+    {
+      "row": 40,
+      "column": "transaction date",
+      "kind": "type"
+    },
+    {
+      "row": 49,
+      "column": "transaction date",
+      "kind": "type"
+    },
+    {
+      "row": 57,
+      "column": "Monnaie",
+      "kind": "category"
+    },
+    {
+      "row": 85,
+      "column": "BALANCE",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 152,
+      "column": "amount",
+      "kind": "type"
+    },
+    {
+      "row": 166,
+      "column": "amount",
+      "kind": "type"
+    },
+    {
+      "row": 178,
+      "column": "Monnaie",
+      "kind": "category"
+    }
+  ]
+}

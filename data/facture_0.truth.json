@@ -1,0 +1,64 @@
+{
+  "concept": "facture",
+  "mapping": {
+    "NUMÉRO FACTURE": "facture.numero_facture",
+    "émise_le": "facture.date_emission",
+    "customer": "facture.client",
+    "siren": "facture.siret_client",
+    "Montant_Ht": "facture.montant_ht",
+    "Taux Tva": "facture.taux_tva",
+    "Gross Amount": "facture.montant_ttc"
+  },
+  "errors": [
+    {
+      "row": 32,
+      "column": "Taux Tva",
+      "kind": "category"
+    },
+    {
+      "row": 37,
+      "column": "siren",
+      "kind": "pattern"
+    },
+    {
+      "row": 40,
+      "column": "Montant_Ht",
+      "kind": "outlier"
+    },
+    {
+      "row": 57,
+      "column": "émise_le",
+      "kind": "type"
+    },
+    {
+      "row": 60,
+      "column": "Montant_Ht",
+      "kind": "outlier"
+    },
+    {
+      "row": 62,
+      "column": "Montant_Ht",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 80,
+      "column": "Gross Amount",
+      "kind": "rule"
+    },
+    {
+      "row": 96,
+      "column": "siren",
+      "kind": "pattern"
+    },
+    {
+      "row": 130,
+      "column": "Gross Amount",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 193,
+      "column": "Taux Tva",
+      "kind": "category"
+    }
+  ]
+}

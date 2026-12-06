@@ -1,0 +1,48 @@
+{
+  "concept": "fiche_paie",
+  "mapping": {
+    "Numéro Salarié": "fiche_paie.matricule",
+    "MOIS": "fiche_paie.periode",
+    "RÉMUNÉRATION BRUTE": "fiche_paie.salaire_brut",
+    "cotisations": "fiche_paie.cotisations",
+    "net pay": "fiche_paie.salaire_net",
+    "HEURES": "fiche_paie.heures"
+  },
+  "errors": [
+    {
+      "row": 6,
+      "column": "net pay",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 53,
+      "column": "RÉMUNÉRATION BRUTE",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 64,
+      "column": "net pay",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 80,
+      "column": "Numéro Salarié",
+      "kind": "pattern"
+    },
+    {
+      "row": 81,
+      "column": "net pay",
+      "kind": "rule"
+    },
+    {
+      "row": 166,
+      "column": "Numéro Salarié",
+      "kind": "pattern"
+    },
+    {
+      "row": 182,
+      "column": "net pay",
+      "kind": "type"
+    }
+  ]
+}

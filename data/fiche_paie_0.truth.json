@@ -1,0 +1,58 @@
+{
+  "concept": "fiche_paie",
+  "mapping": {
+    "numéro salarié": "fiche_paie.matricule",
+    "période": "fiche_paie.periode",
+    "Salaire Brut": "fiche_paie.salaire_brut",
+    "cotisations": "fiche_paie.cotisations",
+    "Net Pay": "fiche_paie.salaire_net",
+    "HEURES": "fiche_paie.heures"
+  },
+  "errors": [
+    {
+      "row": 9,
+      "column": "Salaire Brut",
+      "kind": "outlier"
+    },
+    {
+      "row": 10,
+      "column": "numéro salarié",
+      "kind": "pattern"
+    },
+    {
+      "row": 23,
+      "column": "numéro salarié",
+      "kind": "pattern"
+    },
+    {
+      "row": 41,
+      "column": "Salaire Brut",
+      "kind": "type"
+    },
+    {
+      "row": 69,
+      "column": "HEURES",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 86,
+      "column": "numéro salarié",
+      "kind": "pattern"
+    },
+    {
+      "row": 94,
+      "column": "Salaire Brut",
+      "kind": "outlier"
+    },
+    {
+      "row": 158,
+      "column": "Net Pay",
+      "kind": "rule"
+    },
+    {
+      "row": 183,
+      "column": "Net Pay",
+      "kind": "rule"
+    }
+  ]
+}

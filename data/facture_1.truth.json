@@ -1,0 +1,64 @@
+{
+  "concept": "facture",
+  "mapping": {
+    "id facture": "facture.numero_facture",
+    "invoice_date": "facture.date_emission",
+    "RAISON SOCIALE": "facture.client",
+    "numéro_siret": "facture.siret_client",
+    "montant ht": "facture.montant_ht",
+    "Taux": "facture.taux_tva",
+    "toutes_taxes_comprises": "facture.montant_ttc"
+  },
+  "errors": [
+    {
+      "row": 50,
+      "column": "numéro_siret",
+      "kind": "pattern"
+    },
+    {
+      "row": 104,
+      "column": "toutes_taxes_comprises",
+      "kind": "rule"
+    },
+    {
+      "row": 118,
+      "column": "toutes_taxes_comprises",
+      "kind": "rule"
+    },
+    {
+      "row": 130,
+      "column": "toutes_taxes_comprises",
+      "kind": "type"
+    },
+    {
+      "row": 132,
+      "column": "toutes_taxes_comprises",
+      "kind": "out_of_domain"
+    },
+    {
+      "row": 153,
+      "column": "montant ht",
+      "kind": "type"
+    },
+    {
+      "row": 184,
+      "column": "montant ht",
+      "kind": "outlier"
+    },
+    {
+      "row": 186,
+      "column": "toutes_taxes_comprises",
+      "kind": "rule"
+    },
+    {
+      "row": 189,
+      "column": "Taux",
+      "kind": "category"
+    },
+    {
+      "row": 190,
+      "column": "Taux",
+      "kind": "category"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+# Ontologie métier : chaque concept (type de document) regroupe des propriétés.
+# Une propriété porte son aspect sémantique (nom, synonymes, description)
+# et son aspect numérique (type, domaine de définition, distribution attendue).
+
+concepts:
+  releve_compte:
+    label: Relevé de compte bancaire
+    description: Liste des opérations passées sur un compte bancaire sur une période.
+    properties:
+      date_operation:
+        synonyms: [date, date opération, date valeur, transaction date, dt_op]
+        description: Date à laquelle l'opération a été passée sur le compte.
+        type: date
+        min: "2015-01-01"
+        max: "2030-12-31"
+      libelle_operation:
+        synonyms: [libellé, intitulé, description, label, motif]
+        description: Texte décrivant l'opération (virement, carte, prélèvement).
+        type: text
+      montant_operation:
+        synonyms: [montant, amount, débit crédit, valeur, mnt]
+        description: Montant signé de l'opération en euros, négatif pour un débit.
+        type: float
+        min: -50000
+        max: 50000
+        distribution: heavy_tailed
+      solde:
+        synonyms: [solde, balance, solde après opération, nouveau solde]
+        description: Solde du compte après l'opération.
+        type: float
+        min: -10000
+        max: 1000000
+      iban:
+        synonyms: [iban, compte, numéro de compte, account number]
+        description: Identifiant international du compte bancaire.
+        type: text
+        pattern: "^FR\\d{2}[0-9A-Z]{23}$"
+      devise:
+        synonyms: [devise, currency, monnaie]
+        description: Code ISO 4217 de la devise de l'opération.
+        type: category
+        categories: [EUR, USD, GBP, CHF]
+
+  facture:
+    label: Facture client
+    description: Facture émise par une entreprise à un client, avec montants HT, TVA et TTC.
+    properties:
+      numero_facture:
+        synonyms: [numéro facture, n° facture, invoice number, ref facture, id facture]
+        description: Identifiant unique de la facture.
+        type: text
+        pattern: "^FAC-\\d{4}-\\d{5}$"
+      date_emission:
+        synonyms: [date facture, date émission, invoice date, émise le]
+        description: Date d'émission de la facture.
+        type: date
+        min: "2015-01-01"
+        max: "2030-12-31"
+      client:
+        synonyms: [client, raison sociale, customer, destinataire]
+        description: Nom de l'entreprise cliente facturée.
+        type: text
+      siret_client:
+        synonyms: [siret, numéro siret, identifiant entreprise, siren]
+        description: Numéro SIRET à 14 chiffres de l'établissement client.
+        type: text
+        pattern: "^\\d{14}$"
+      montant_ht:
+        synonyms: [montant ht, hors taxe, total ht, net amount, base ht]
+        description: Montant hors taxes de la facture.
+        type: float
+        min: 0
+        max: 500000
+        distribution: lognormal
+      taux_tva:
+        synonyms: [taux tva, tva %, vat rate, taux]
+        description: Taux de TVA appliqué en pourcentage.
+        type: category
+        categories: [0.0, 2.1, 5.5, 10.0, 20.0]
+      montant_ttc:
+        synonyms: [montant ttc, total ttc, toutes taxes comprises, gross amount, net à payer]
+        description: Montant toutes taxes comprises, égal au HT plus la TVA.
+        type: float
+        min: 0
+        max: 600000
+        distribution: lognormal
+
+  fiche_paie:
+    label: Bulletin de paie
+    description: Bulletin de salaire mensuel d'un salarié.
+    properties:
+      matricule:
+        synonyms: [matricule, id salarié, employee id, numéro salarié]
+        description: Identifiant interne du salarié.
+        type: text
+        pattern: "^EMP\\d{5}$"
+      periode:
+        synonyms: [période, mois de paie, pay period, mois]
+        description: Mois de paie au format AAAA-MM.
+        type: text
+        pattern: "^\\d{4}-(0[1-9]|1[0-2])$"
+      salaire_brut:
+        synonyms: [salaire brut, brut, gross salary, rémunération brute]
+        description: Salaire brut mensuel avant cotisations.
+        type: float
+        min: 1400
+        max: 30000
+        distribution: lognormal
+      cotisations:
+        synonyms: [cotisations, charges salariales, retenues, deductions]
+        description: Total des cotisations salariales prélevées.
+        type: float
+        min: 0
+        max: 10000
+      salaire_net:
+        synonyms: [salaire net, net à payer, net pay, net]
+        description: Salaire net versé au salarié, égal au brut moins les cotisations.
+        type: float
+        min: 1000
+        max: 25000
+        distribution: lognormal
+      heures:
+        synonyms: [heures, nombre d'heures, hours worked, temps de travail]
+        description: Nombre d'heures travaillées dans le mois.
+        type: float
+        min: 0
+        max: 220
+
+# Règles entre propriétés d'un même concept (domaine de définition joint).
+rules:
+  facture:
+    - name: ttc_egal_ht_plus_tva
+      expression: "abs(montant_ttc - montant_ht * (1 + taux_tva / 100)) <= 0.05"
+  fiche_paie:
+    - name: net_egal_brut_moins_cotisations
+      expression: "abs(salaire_net - (salaire_brut - cotisations)) <= 0.05"
+    - name: net_inferieur_brut
+      expression: "salaire_net < salaire_brut"
