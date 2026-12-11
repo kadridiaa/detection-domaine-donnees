@@ -14,7 +14,7 @@ from .embeddings import get_embedder
 from .generate import generate_dataset, generate_mixed
 from .neo4j_export import to_cypher
 from .ontology import load_ontology
-from .validation import validate
+from .validation import to_frame, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 ONTO = ROOT / "ontologies" / "finance.yaml"
@@ -38,8 +38,9 @@ def generate(out: Path = ROOT / "data", seeds: int = 2, error_rate: float = 0.05
 
 
 @app.command(name="detect")
-def detect_cmd(csv: Path, model: str = "tfidf", no_refine: bool = False, anomalies: int = 15):
-    """Détecte le domaine d'un CSV et liste les anomalies."""
+def detect_cmd(csv: Path, model: str = "tfidf", no_refine: bool = False, anomalies: int = 15,
+               export: Path | None = None):
+    """Détecte le domaine d'un CSV et liste les anomalies (--export : toutes les anomalies en CSV)."""
     onto = load_ontology(ONTO)
     df = pd.read_csv(csv, dtype=str, keep_default_na=False)
     det = detect(df, onto, get_embedder(model), refine=not no_refine)
@@ -52,6 +53,9 @@ def detect_cmd(csv: Path, model: str = "tfidf", no_refine: bool = False, anomali
     typer.echo(f"\n{len(found)} anomalies sur {len({a.row for a in found})} lignes")
     for a in found[:anomalies]:
         typer.echo(f"  ligne {a.row:<4} {a.column:<24} {a.kind:<14} {str(a.value)[:20]:<20} {a.detail}")
+    if export:
+        to_frame(found).to_csv(export, index=False, encoding="utf-8")
+        typer.echo(f"Anomalies exportées : {export}")
 
 
 @app.command()

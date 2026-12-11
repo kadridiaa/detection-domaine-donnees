@@ -75,6 +75,7 @@ pip install -e ".[app,dev]"
 python -m domaine generate                                  # jeux d'exemple dans data/
 python -m domaine detect data/mixte_releve_facture.csv      # domaines + anomalies
 python -m domaine detect data/facture_0.csv --model minilm  # avec le Transformer
+python -m domaine detect data/facture_0.csv --export anomalies.csv  # toutes les anomalies en CSV
 python -m domaine benchmark --models tfidf,minilm           # results/benchmark.md
 python -m domaine export-neo4j                              # neo4j/ontologie.cypher
 streamlit run app.py                                        # démo

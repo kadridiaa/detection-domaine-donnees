@@ -10,7 +10,7 @@ puis les règles entre propriétés du concept (ex. TTC = HT x (1 + TVA)).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 import numpy as np
 import pandas as pd
@@ -29,6 +29,11 @@ class Anomaly:
     kind: str  # type | out_of_domain | pattern | category | outlier | rule
     value: object
     detail: str
+
+
+def to_frame(anomalies: list[Anomaly]) -> pd.DataFrame:
+    """Anomalies sous forme de tableau (une ligne par anomalie), pour un export ou un filtrage."""
+    return pd.DataFrame([vars(a) for a in anomalies], columns=[f.name for f in fields(Anomaly)])
 
 
 def _as_number(s: pd.Series) -> pd.Series:
