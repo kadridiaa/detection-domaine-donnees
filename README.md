@@ -127,6 +127,6 @@ Ce que montre le benchmark :
 
 - Annoter un vrai jeu (exports bancaires anonymisés, données ouvertes de marchés publics) pour mesurer la généralisation.
 - Apprendre l'ontologie à partir des données : proposer de nouvelles propriétés pour les colonnes hors domaine (clustering des embeddings).
-- Règles inter-lignes (solde(t) = solde(t − 1) + montant(t)) et dépendances temporelles.
+- Étendre les règles inter-lignes : la continuité des soldes d'un relevé est vérifiée (`rules.balance_breaks`), mais elle n'entre pas encore dans le score des anomalies.
 - RAG sur la documentation métier pour enrichir automatiquement les synonymes de l'ontologie.
 - Stocker l'ontologie directement dans Neo4j et y rattacher les résultats de détection.

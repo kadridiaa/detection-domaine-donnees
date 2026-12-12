@@ -31,6 +31,16 @@ def evaluate(df: pd.DataFrame, expression: str, cols: dict[str, str]) -> pd.Seri
     return ok.where(frame.notna().all(axis=1))
 
 
+def balance_breaks(amount: pd.Series, balance: pd.Series, tol: float = 0.01) -> list:
+    """Lignes où solde(t) != solde(t - 1) + montant(t), pour un relevé trié dans l'ordre des opérations.
+
+    Une ligne dont une des trois valeurs manque n'est pas jugée. Un solde faux rompt la chaîne deux fois :
+    sur sa ligne et sur la suivante ; un montant faux, une seule fois."""
+    a, b = pd.to_numeric(amount, errors="coerce"), pd.to_numeric(balance, errors="coerce")
+    gap = (b - b.shift() - a).abs()
+    return list(gap.index[gap > tol + 1e-9])
+
+
 def satisfaction(df: pd.DataFrame, expression: str, cols: dict[str, str]) -> float | None:
     ok = evaluate(df, expression, cols)
     if ok is None or ok.notna().sum() == 0:

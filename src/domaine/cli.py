@@ -14,6 +14,7 @@ from .embeddings import get_embedder
 from .generate import generate_dataset, generate_mixed
 from .neo4j_export import to_cypher
 from .ontology import load_ontology
+from .rules import balance_breaks
 from .validation import to_frame, validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,6 +54,10 @@ def detect_cmd(csv: Path, model: str = "tfidf", no_refine: bool = False, anomali
     typer.echo(f"\n{len(found)} anomalies sur {len({a.row for a in found})} lignes")
     for a in found[:anomalies]:
         typer.echo(f"  ligne {a.row:<4} {a.column:<24} {a.kind:<14} {str(a.value)[:20]:<20} {a.detail}")
+    cols = {key.split(".")[-1]: col for col, (key, _) in det.mapping.items()}
+    if {"montant_operation", "solde"} <= cols.keys():
+        breaks = balance_breaks(df[cols["montant_operation"]], df[cols["solde"]])
+        typer.echo(f"Chaîne des soldes : {len(breaks)} rupture(s) {breaks[:10] or ''}")
     if export:
         to_frame(found).to_csv(export, index=False, encoding="utf-8")
         typer.echo(f"Anomalies exportées : {export}")
