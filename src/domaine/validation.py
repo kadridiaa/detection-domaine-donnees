@@ -36,6 +36,17 @@ def to_frame(anomalies: list[Anomaly]) -> pd.DataFrame:
     return pd.DataFrame([vars(a) for a in anomalies], columns=[f.name for f in fields(Anomaly)])
 
 
+def summary(anomalies: list[Anomaly]) -> pd.DataFrame:
+    """Nombre d'anomalies par colonne et par type, colonnes les plus touchées en premier."""
+    df = to_frame(anomalies)
+    if df.empty:
+        return pd.DataFrame(columns=["total"])
+    out = df.pivot_table(index="column", columns="kind", values="row", aggfunc="count", fill_value=0)
+    out.columns.name = None
+    out["total"] = out.sum(axis=1)
+    return out.sort_values("total", ascending=False)
+
+
 def _as_number(s: pd.Series) -> pd.Series:
     return pd.to_numeric(s, errors="coerce")
 

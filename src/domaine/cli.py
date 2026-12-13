@@ -15,7 +15,7 @@ from .generate import generate_dataset, generate_mixed
 from .neo4j_export import to_cypher
 from .ontology import load_ontology
 from .rules import balance_breaks
-from .validation import to_frame, validate
+from .validation import summary, to_frame, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 ONTO = ROOT / "ontologies" / "finance.yaml"
@@ -52,6 +52,8 @@ def detect_cmd(csv: Path, model: str = "tfidf", no_refine: bool = False, anomali
         typer.echo(f"  Hors domaine : {', '.join(det.unmapped)}")
     found = validate(df, onto, det)
     typer.echo(f"\n{len(found)} anomalies sur {len({a.row for a in found})} lignes")
+    if found:
+        typer.echo(summary(found).to_string())
     for a in found[:anomalies]:
         typer.echo(f"  ligne {a.row:<4} {a.column:<24} {a.kind:<14} {str(a.value)[:20]:<20} {a.detail}")
     cols = {key.split(".")[-1]: col for col, (key, _) in det.mapping.items()}

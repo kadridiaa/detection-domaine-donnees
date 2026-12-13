@@ -1,4 +1,4 @@
-from domaine.validation import Anomaly, to_frame
+from domaine.validation import Anomaly, summary, to_frame
 
 
 def test_to_frame_has_one_row_per_anomaly():
@@ -11,3 +11,11 @@ def test_to_frame_has_one_row_per_anomaly():
 def test_to_frame_keeps_columns_when_there_is_no_anomaly():
     df = to_frame([])
     assert df.empty and "detail" in df.columns
+
+
+def test_summary_counts_by_column_and_kind():
+    s = summary([Anomaly(1, "tva", "category", "19.6", ""), Anomaly(2, "tva", "type", "x", ""),
+                 Anomaly(3, "iban", "pattern", "FR", "")])
+    assert s.index[0] == "tva" and s.loc["tva", "total"] == 2
+    assert s.loc["iban", "category"] == 0
+    assert summary([]).empty
