@@ -21,6 +21,7 @@ Le **domaine** d'une colonne combine deux aspects, décrits dans une **ontologie
 - **Raffinage de l'ontologie** : un pré-filtre lexical des concepts et un élagage par compatibilité de type. On fait 4 fois moins de comparaisons pour le même résultat.
 - **Levée d'ambiguïté par les règles métier** : deux montants anonymes de même distribution (HT et TTC) sont départagés par la règle TTC = HT × (1 + TVA).
 - **Contrôle qualité** : type, bornes, motif (IBAN, SIRET), catégories, valeurs aberrantes (z-score robuste sur médiane et MAD), règles entre colonnes.
+- **Note de qualité par colonne** : part de valeurs renseignées et part de lignes sans anomalie, pire colonne en premier, pour savoir par où commencer le nettoyage.
 - **Benchmark reproductible** sur des jeux générés avec erreurs injectées (vérité terrain connue).
 - **Application de démonstration** Streamlit et **ligne de commande** Typer.
 

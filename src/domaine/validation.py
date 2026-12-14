@@ -47,6 +47,22 @@ def summary(anomalies: list[Anomaly]) -> pd.DataFrame:
     return out.sort_values("total", ascending=False)
 
 
+def column_quality(df: pd.DataFrame, anomalies: list[Anomaly]) -> pd.DataFrame:
+    """Par colonne : part de valeurs renseignées et part de lignes sans anomalie, pire colonne en premier.
+
+    Une anomalie de règle porte sur plusieurs colonnes : elle est comptée pour chacune d'elles."""
+    bad: dict[str, set] = {c: set() for c in df.columns}
+    for a in anomalies:
+        for c in ([a.column] if a.column in bad else a.column.split(",")):
+            if c in bad:
+                bad[c].add(a.row)
+    n = len(df)
+    filled = df.notna() & (df.astype(str).apply(lambda s: s.str.strip()) != "")
+    out = pd.DataFrame({"renseigne": filled.mean(), "conforme": [1 - len(bad[c]) / n if n else np.nan for c in df.columns]},
+                       index=df.columns)
+    return out.sort_values("conforme", kind="stable")
+
+
 def _as_number(s: pd.Series) -> pd.Series:
     return pd.to_numeric(s, errors="coerce")
 
