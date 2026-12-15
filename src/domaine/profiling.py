@@ -53,3 +53,19 @@ def profile_column(name: str, s: pd.Series, n_examples: int = 3) -> ColumnProfil
 
 def profile_frame(df: pd.DataFrame) -> list[ColumnProfile]:
     return [profile_column(c, df[c]) for c in df.columns]
+
+
+def profile_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Vue d'ensemble d'un fichier : une ligne par colonne, avec le taux de valeurs manquantes.
+
+    Pratique avant la détection pour repérer d'un coup d'œil les colonnes vides
+    ou presque, qu'il vaut mieux traiter à part."""
+    rows = []
+    for c in df.columns:
+        # Une cellule vide ("") compte comme manquante, pas comme une valeur texte.
+        missing = df[c].isna() | (df[c].astype(str).str.strip() == "")
+        p = profile_column(c, df[c].mask(missing))
+        rows.append({"colonne": c, "type": p.dtype, "valeurs_distinctes": p.n_unique,
+                     "taux_manquant": round(float(missing.mean()), 3) if len(df) else 0.0,
+                     "index_technique": p.is_row_index})
+    return pd.DataFrame(rows)
