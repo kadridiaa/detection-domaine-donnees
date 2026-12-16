@@ -69,3 +69,21 @@ def profile_table(df: pd.DataFrame) -> pd.DataFrame:
                      "taux_manquant": round(float(missing.mean()), 3) if len(df) else 0.0,
                      "index_technique": p.is_row_index})
     return pd.DataFrame(rows)
+
+
+def duplicate_columns(df: pd.DataFrame) -> list[tuple[str, str]]:
+    """Paires de colonnes au contenu identique (après normalisation texte).
+
+    Utile avant la détection de domaine : une colonne copiée (ex. `email` et
+    `email_contact`) ne doit être annotée qu'une fois.
+    """
+    norm = {c: df[c].astype("string").str.strip().str.lower().fillna("<NA>") for c in df.columns}
+    seen: dict[int, list[str]] = {}
+    pairs: list[tuple[str, str]] = []
+    for c in df.columns:
+        h = int(pd.util.hash_pandas_object(norm[c], index=False).sum())
+        for other in seen.get(h, []):
+            if norm[other].equals(norm[c]):
+                pairs.append((other, c))
+        seen.setdefault(h, []).append(c)
+    return pairs
