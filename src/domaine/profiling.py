@@ -87,3 +87,25 @@ def duplicate_columns(df: pd.DataFrame) -> list[tuple[str, str]]:
                 pairs.append((other, c))
         seen.setdefault(h, []).append(c)
     return pairs
+
+
+def constant_columns(df: pd.DataFrame, min_share: float = 1.0) -> dict[str, object]:
+    """Colonnes (quasi) constantes : la valeur la plus fréquente couvre au moins
+    `min_share` des valeurs renseignées. Renvoie {colonne: valeur dominante}.
+
+    Une colonne vide ou constante (ex. `pays` toujours « FR ») n'apporte rien à
+    l'annotation de domaine et fausse les scores de confiance : on la signale.
+    Les colonnes entièrement vides sont renvoyées avec la valeur None.
+    """
+    if not 0 < min_share <= 1:
+        raise ValueError("min_share doit être dans ]0, 1]")
+    out: dict[str, object] = {}
+    for c in df.columns:
+        s = df[c].dropna()
+        if s.empty:
+            out[c] = None
+            continue
+        counts = s.astype("string").str.strip().value_counts()
+        if counts.iloc[0] / len(s) >= min_share:
+            out[c] = counts.index[0]
+    return out
