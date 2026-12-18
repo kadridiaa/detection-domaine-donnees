@@ -109,3 +109,25 @@ def constant_columns(df: pd.DataFrame, min_share: float = 1.0) -> dict[str, obje
         if counts.iloc[0] / len(s) >= min_share:
             out[c] = counts.index[0]
     return out
+
+
+def candidate_keys(df: pd.DataFrame, max_missing: float = 0.0) -> list[str]:
+    """Colonnes qui peuvent servir d'identifiant : valeurs toutes distinctes (après
+    normalisation texte) et au plus `max_missing` de valeurs manquantes.
+
+    Une clé (numéro client, référence de contrat) se reconnaît mieux à cette propriété
+    qu'à son nom, et ses valeurs ne doivent pas être comparées à un domaine métier
+    comme le reste. Les colonnes d'une seule ligne ne sont pas retenues.
+    """
+    if not 0 <= max_missing < 1:
+        raise ValueError("max_missing doit être dans [0, 1[")
+    keys = []
+    for c in df.columns:
+        s = df[c].astype("string").str.strip()
+        s = s.mask(s == "")
+        present = s.dropna()
+        if len(present) < 2 or s.isna().mean() > max_missing:
+            continue
+        if present.str.lower().is_unique:
+            keys.append(c)
+    return keys
