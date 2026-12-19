@@ -131,3 +131,27 @@ def candidate_keys(df: pd.DataFrame, max_missing: float = 0.0) -> list[str]:
         if present.str.lower().is_unique:
             keys.append(c)
     return keys
+
+
+NULL_TOKENS = frozenset({"na", "n/a", "n.a.", "nan", "null", "none", "nil", "-", "--", "?",
+                         "inconnu", "non renseigné", "non renseigne", "nr", "nc", "#n/a"})
+
+
+def disguised_missing(df: pd.DataFrame, min_count: int = 1,
+                      tokens: frozenset[str] = NULL_TOKENS) -> dict[str, dict[str, int]]:
+    """Valeurs manquantes déguisées : textes comme « N/A », « null », « - » ou
+    « non renseigné » que pandas lit comme de vraies valeurs. Laissées telles quelles,
+    elles faussent la reconnaissance du domaine (un « - » n'est ni un code postal ni
+    une date). Renvoie, par colonne, le nombre d'occurrences de chaque forme trouvée
+    (comparaison sans casse ni espaces autour), en ne gardant que les formes vues au
+    moins `min_count` fois."""
+    if min_count < 1:
+        raise ValueError("min_count doit valoir au moins 1")
+    out: dict[str, dict[str, int]] = {}
+    for c in df.columns:
+        s = df[c].dropna().astype("string").str.strip()
+        hits = s[s.str.lower().isin(tokens)]
+        counts = {k: int(v) for k, v in hits.value_counts().items() if v >= min_count}
+        if counts:
+            out[c] = counts
+    return out
