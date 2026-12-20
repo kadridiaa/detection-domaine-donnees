@@ -182,3 +182,30 @@ def mixed_type_columns(df: pd.DataFrame, min_share: float = 0.8,
             out[c] = {"part numérique": share, "non numériques": int((~num).sum()),
                       "exemples": tuple(s[~num].drop_duplicates().head(n_examples))}
     return out
+
+
+def spelling_variants(df: pd.DataFrame, max_unique: int = 200, n_examples: int = 3) -> dict[str, list[tuple]]:
+    """Valeurs d'une colonne catégorielle écrites de plusieurs façons (« Nice », « nice »,
+    « Nice  », « NICE ») : une fois normalisées (espaces en trop, casse), elles sont
+    identiques, mais un regroupement ou une jointure les compte comme des catégories
+    différentes. Seules les colonnes texte avec au plus `max_unique` valeurs distinctes sont
+    examinées (au-delà, ce sont des libellés libres). Renvoie, par colonne, les groupes de
+    variantes triés du plus fréquent au moins fréquent."""
+    if max_unique < 2:
+        raise ValueError("max_unique doit être au moins 2")
+    out: dict[str, list[tuple]] = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]):
+            continue
+        s = df[c].dropna().astype("string")
+        if s.empty or s.nunique() > max_unique:
+            continue
+        key = s.str.strip().str.replace(r"\s+", " ", regex=True).str.casefold()
+        groups = []
+        for _, raw in s.groupby(key):
+            counts = raw.value_counts()
+            if len(counts) > 1:
+                groups.append((int(counts.sum()), tuple(counts.index[:n_examples])))
+        if groups:
+            out[c] = [g[1] for g in sorted(groups, key=lambda g: -g[0])]
+    return out
