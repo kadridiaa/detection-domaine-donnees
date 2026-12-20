@@ -155,3 +155,30 @@ def disguised_missing(df: pd.DataFrame, min_count: int = 1,
         if counts:
             out[c] = counts
     return out
+
+
+def mixed_type_columns(df: pd.DataFrame, min_share: float = 0.8,
+                       tokens: frozenset[str] = NULL_TOKENS, n_examples: int = 3) -> dict[str, dict]:
+    """Colonnes surtout numériques qui contiennent quelques textes (« 12,5 », « 40 »,
+    « quarante », « voir dossier »). pandas les lit alors entièrement comme du texte et la
+    colonne perd son type : on la signale avant l'annotation, avec la part de valeurs
+    numériques et quelques exemples des valeurs qui ne le sont pas. Les manquants déguisés
+    (« N/A », « - »…) sont ignorés, ils sont déjà repérés par `disguised_missing`.
+    Le séparateur décimal peut être un point ou une virgule."""
+    if not 0 < min_share < 1:
+        raise ValueError("min_share doit être dans ]0, 1[")
+    out: dict[str, dict] = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]):
+            continue
+        s = df[c].dropna().astype("string").str.strip()
+        s = s[(s != "") & ~s.str.lower().isin(tokens)]
+        if s.empty:
+            continue
+        num = pd.to_numeric(s.str.replace(",", ".", regex=False).str.replace(r"\s", "", regex=True),
+                            errors="coerce").notna()
+        share = float(num.mean())
+        if min_share <= share < 1:
+            out[c] = {"part numérique": share, "non numériques": int((~num).sum()),
+                      "exemples": tuple(s[~num].drop_duplicates().head(n_examples))}
+    return out
