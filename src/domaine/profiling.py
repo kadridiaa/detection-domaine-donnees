@@ -209,3 +209,39 @@ def spelling_variants(df: pd.DataFrame, max_unique: int = 200, n_examples: int =
         if groups:
             out[c] = [g[1] for g in sorted(groups, key=lambda g: -g[0])]
     return out
+
+
+DATE_FORMATS = {
+    "JJ/MM/AAAA": r"\d{2}/\d{2}/\d{4}",
+    "AAAA-MM-JJ": r"\d{4}-\d{2}-\d{2}",
+    "JJ-MM-AAAA": r"\d{2}-\d{2}-\d{4}",
+    "JJ.MM.AAAA": r"\d{2}\.\d{2}\.\d{4}",
+    "AAAAMMJJ": r"(?:19|20)\d{6}",
+}
+
+
+def mixed_date_formats(df: pd.DataFrame, min_share: float = 0.8, n_examples: int = 2) -> dict[str, dict[str, tuple]]:
+    """Colonnes de dates écrites dans plusieurs formats (« 05/03/2026 » et « 2026-03-05 »).
+    Lues telles quelles, une partie des dates est mal interprétée (jour et mois inversés)
+    ou rejetée. Une colonne texte est examinée si au moins `min_share` de ses valeurs
+    non vides suivent un des formats connus ; elle est signalée si plus d'un format
+    apparaît. Renvoie, par colonne, les formats trouvés avec quelques exemples, du plus
+    fréquent au moins fréquent."""
+    if not 0 < min_share <= 1:
+        raise ValueError("min_share doit être dans ]0, 1]")
+    out: dict[str, dict[str, tuple]] = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_datetime64_any_dtype(df[c]):
+            continue
+        s = df[c].dropna().astype("string").str.strip()
+        s = s[s != ""]
+        if s.empty:
+            continue
+        fmt = pd.Series(pd.NA, index=s.index, dtype="string")
+        for name, pattern in DATE_FORMATS.items():
+            fmt = fmt.mask(fmt.isna() & s.str.fullmatch(pattern), name)
+        if fmt.notna().mean() < min_share or fmt.nunique() < 2:
+            continue
+        order = fmt.value_counts().index
+        out[c] = {f: tuple(s[fmt == f].drop_duplicates().head(n_examples)) for f in order}
+    return out
