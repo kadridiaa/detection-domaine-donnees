@@ -245,3 +245,29 @@ def mixed_date_formats(df: pd.DataFrame, min_share: float = 0.8, n_examples: int
         order = fmt.value_counts().index
         out[c] = {f: tuple(s[fmt == f].drop_duplicates().head(n_examples)) for f in order}
     return out
+
+
+def lost_leading_zeros(df: pd.DataFrame, min_share: float = 0.5, n_examples: int = 3) -> dict[str, dict]:
+    """Colonnes de codes lues comme des nombres qui ont perdu leur zéro initial : un code
+    postal « 06200 » devient 6200, un code commune « 01053 » devient 1053. On examine les
+    colonnes d'entiers positifs : si au moins `min_share` des valeurs ont la même longueur L
+    et que d'autres n'ont que L - 1 chiffres, la colonne est signalée avec la longueur
+    attendue, le nombre de valeurs touchées et des exemples réparés (zéro ajouté)."""
+    if not 0 < min_share <= 1:
+        raise ValueError("min_share doit être dans ]0, 1]")
+    out: dict[str, dict] = {}
+    for c in df.columns:
+        s = df[c].dropna()
+        if s.empty or not pd.api.types.is_numeric_dtype(s) or pd.api.types.is_bool_dtype(s):
+            continue
+        if (s < 0).any() or (s != s.round()).any():
+            continue
+        digits = s.astype("int64").astype(str)
+        lengths = digits.str.len()
+        top = lengths.value_counts()
+        expected, share = int(top.index[0]), float(top.iloc[0] / len(lengths))
+        short = digits[lengths == expected - 1]
+        if expected >= 3 and share >= min_share and len(short):
+            out[c] = {"longueur attendue": expected, "valeurs touchées": int(len(short)),
+                      "exemples réparés": tuple(short.drop_duplicates().head(n_examples).str.zfill(expected))}
+    return out
