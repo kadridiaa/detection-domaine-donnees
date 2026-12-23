@@ -271,3 +271,35 @@ def lost_leading_zeros(df: pd.DataFrame, min_share: float = 0.5, n_examples: int
             out[c] = {"longueur attendue": expected, "valeurs touchées": int(len(short)),
                       "exemples réparés": tuple(short.drop_duplicates().head(n_examples).str.zfill(expected))}
     return out
+
+
+_FR_NUMBER = r"[-+]?\d{1,3}(?:[   ]\d{3})*,\d+|[-+]?\d+,\d+"
+
+
+def decimal_comma_numbers(df: pd.DataFrame, min_share: float = 0.8, n_examples: int = 3) -> dict[str, dict]:
+    """Colonnes de nombres écrits à la française (« 12,5 », « 1 234,56 ») et donc lues comme
+    du texte : une moyenne ou une somme sur ces colonnes échoue ou les ignore. Une colonne
+    texte est signalée si au moins `min_share` de ses valeurs non vides sont des nombres
+    (virgule décimale, espaces de milliers éventuels, ou entiers) et qu'au moins une valeur
+    utilise la virgule. Renvoie, par colonne, la part de valeurs convertibles, le nombre de
+    valeurs à virgule et des exemples avec leur valeur convertie."""
+    if not 0 < min_share <= 1:
+        raise ValueError("min_share doit être dans ]0, 1]")
+    out: dict[str, dict] = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_datetime64_any_dtype(df[c]):
+            continue
+        s = df[c].dropna().astype("string").str.strip()
+        s = s[s != ""]
+        if s.empty:
+            continue
+        comma = s.str.fullmatch(_FR_NUMBER)
+        integer = s.str.fullmatch(r"[-+]?\d+")
+        share = float((comma | integer).mean())
+        if share < min_share or not comma.any():
+            continue
+        ex = s[comma].drop_duplicates().head(n_examples)
+        conv = ex.str.replace(r"[   ]", "", regex=True).str.replace(",", ".", regex=False).astype(float)
+        out[c] = {"part numérique": share, "valeurs à virgule": int(comma.sum()),
+                  "exemples": tuple(zip(ex, conv))}
+    return out
