@@ -303,3 +303,40 @@ def decimal_comma_numbers(df: pd.DataFrame, min_share: float = 0.8, n_examples: 
         out[c] = {"part numérique": share, "valeurs à virgule": int(comma.sum()),
                   "exemples": tuple(zip(ex, conv))}
     return out
+
+
+_INVISIBLE = {
+    "espaces au début ou à la fin": r"^\s|\s$",
+    "espaces doubles": r"\S\s{2,}\S",
+    "espace insécable": "[  ]",
+    "caractère de largeur nulle": "[​‌‍⁠﻿]",
+}
+
+
+def invisible_characters(df: pd.DataFrame, n_examples: int = 3) -> dict[str, dict]:
+    """Colonnes texte dont des valeurs contiennent des caractères qu'on ne voit pas à l'écran :
+    espaces au début ou à la fin, espaces doubles, espaces insécables (copiés depuis Excel
+    ou une page web) et caractères de largeur nulle (BOM, U+200B).
+
+    Ces valeurs ont l'air identiques aux autres mais cassent les jointures, les GROUP BY
+    et les filtres d'égalité (« Nice » ≠ « Nice »). Renvoie, par colonne, le nombre de
+    valeurs touchées par type de problème et des exemples affichés avec `repr` pour
+    rendre les caractères visibles."""
+    out: dict[str, dict] = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_datetime64_any_dtype(df[c]):
+            continue
+        s = df[c].dropna()
+        s = s[s.map(lambda v: isinstance(v, str))].astype("string")
+        if s.empty:
+            continue
+        counts, hit = {}, pd.Series(False, index=s.index)
+        for label, pattern in _INVISIBLE.items():
+            m = s.str.contains(pattern, regex=True)
+            if m.any():
+                counts[label] = int(m.sum())
+                hit |= m
+        if counts:
+            out[c] = {"valeurs touchées": int(hit.sum()), "par type": counts,
+                      "exemples": tuple(repr(v) for v in s[hit].drop_duplicates().head(n_examples))}
+    return out
