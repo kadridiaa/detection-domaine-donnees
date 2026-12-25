@@ -340,3 +340,49 @@ def invisible_characters(df: pd.DataFrame, n_examples: int = 3) -> dict[str, dic
             out[c] = {"valeurs touchées": int(hit.sum()), "par type": counts,
                       "exemples": tuple(repr(v) for v in s[hit].drop_duplicates().head(n_examples))}
     return out
+
+
+def unit_scale_errors(df: pd.DataFrame, factors: tuple[int, ...] = (100, 1000),
+                      min_rows: int = 10, n_examples: int = 3) -> dict[str, dict]:
+    """Valeurs numériques probablement saisies dans une autre unité : un montant en centimes
+    au milieu d'euros (×100), des grammes au milieu de kilos (×1000), ou l'inverse.
+
+    La plage « normale » d'une colonne est celle de ses valeurs absolues entre le 10e et le
+    90e centile. Une valeur est signalée si elle sort franchement de cette plage (plus de
+    3 fois au-dessus ou en dessous) et qu'une fois divisée ou multipliée par l'un des
+    `factors` elle y retombe. Un z-score repère une valeur aberrante ; ce contrôle dit en
+    plus quelle correction est plausible. Renvoie, par colonne, le nombre de valeurs
+    touchées, le décompte par facteur (« ×100 », « ÷1000 »…) et des exemples
+    (valeur, valeur corrigée)."""
+    if any(f <= 1 for f in factors):
+        raise ValueError("les facteurs doivent être > 1")
+    out: dict[str, dict] = {}
+    for c in df.columns:
+        if not pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c]):
+            continue
+        s = df[c].dropna()
+        s = s[s != 0]
+        if len(s) < min_rows:
+            continue
+        a = s.abs().astype(float)
+        lo, hi = a.quantile(0.10), a.quantile(0.90)
+        far = (a > 3 * hi) | (a < lo / 3)
+        counts: dict[str, int] = {}
+        examples: list[tuple] = []
+        for i in a[far].index:
+            v = a[i]
+            for f in sorted(factors):
+                for label, fixed in ((f"×{f}", v / f), (f"÷{f}", v * f)):
+                    if lo <= fixed <= hi:
+                        counts[label] = counts.get(label, 0) + 1
+                        if len(examples) < n_examples:
+                            sign = -1 if s[i] < 0 else 1
+                            examples.append((s[i], sign * fixed))
+                        break
+                else:
+                    continue
+                break
+        if counts:
+            out[c] = {"valeurs touchées": sum(counts.values()), "par facteur": counts,
+                      "exemples": tuple(examples)}
+    return out
