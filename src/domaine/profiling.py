@@ -386,3 +386,38 @@ def unit_scale_errors(df: pd.DataFrame, factors: tuple[int, ...] = (100, 1000),
             out[c] = {"valeurs touchées": sum(counts.values()), "par facteur": counts,
                       "exemples": tuple(examples)}
     return out
+
+
+def truncated_values(df: pd.DataFrame, min_len: int = 8, min_count: int = 3, spike: float = 5.0,
+                     n_examples: int = 3) -> dict[str, dict]:
+    """Colonnes texte dont des valeurs semblent coupées à une longueur fixe.
+
+    Un export vers un champ VARCHAR(30) ou un ancien format à largeur fixe coupe les textes
+    trop longs sans prévenir : « Rue de la République, Bât » au lieu de l'adresse complète.
+    Signe distinctif : un pic de valeurs exactement à la longueur maximale de la colonne.
+    Une colonne est signalée si au moins `min_count` valeurs distinctes ont la longueur
+    maximale L (avec L >= `min_len`) et si elles sont `spike` fois plus nombreuses que la
+    moyenne des longueurs L-3 à L-1. Seul le texte libre est visé : les valeurs à la limite
+    doivent contenir des espaces, sinon il s'agit de codes à longueur fixe (IBAN, SIRET)."""
+    out: dict[str, dict] = {}
+    for c in df.columns:
+        if pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_datetime64_any_dtype(df[c]):
+            continue
+        s = df[c].dropna()
+        s = s[s.map(lambda v: isinstance(v, str))].astype("string")
+        if s.empty:
+            continue
+        lengths = s.str.len()
+        L = int(lengths.max())
+        at_max = s[lengths == L]
+        if L < min_len or at_max.nunique() < min_count:
+            continue
+        if at_max.str.contains(" ", regex=False).mean() < 0.5:
+            continue  # codes à longueur fixe (IBAN, SIRET, références) : pas du texte libre
+        before = sum(int((lengths == L - k).sum()) for k in (1, 2, 3)) / 3
+        if len(at_max) < spike * max(before, 1.0):
+            continue
+        out[c] = {"longueur max": L, "valeurs à la limite": int(len(at_max)),
+                  "part": round(len(at_max) / len(s), 3),
+                  "exemples": tuple(at_max.drop_duplicates().head(n_examples))}
+    return out
