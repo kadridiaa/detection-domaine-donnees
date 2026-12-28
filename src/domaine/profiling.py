@@ -421,3 +421,59 @@ def truncated_values(df: pd.DataFrame, min_len: int = 8, min_count: int = 3, spi
                   "part": round(len(at_max) / len(s), 3),
                   "exemples": tuple(at_max.drop_duplicates().head(n_examples))}
     return out
+
+
+SENTINEL_DATES = {
+    (1, 1, 1): "date minimale (0001-01-01)",
+    (1899, 12, 30): "zéro d'Excel (1899-12-30)",
+    (1900, 1, 1): "date par défaut (1900-01-01)",
+    (1970, 1, 1): "origine Unix (1970-01-01)",
+    (2999, 12, 31): "fin de validité (2999-12-31)",
+    (9999, 12, 31): "fin de validité (9999-12-31)",
+}
+_DATE_PARTS = {  # format -> regex avec groupes nommés
+    "AAAA-MM-JJ": r"(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})(?:[ T].*)?",
+    "JJ/MM/AAAA": r"(?P<d>\d{2})/(?P<m>\d{2})/(?P<y>\d{4})(?: .*)?",
+    "JJ-MM-AAAA": r"(?P<d>\d{2})-(?P<m>\d{2})-(?P<y>\d{4})(?: .*)?",
+    "JJ.MM.AAAA": r"(?P<d>\d{2})\.(?P<m>\d{2})\.(?P<y>\d{4})(?: .*)?",
+}
+
+
+def sentinel_dates(df: pd.DataFrame, min_share: float = 0.8, future_year: int = 2100) -> dict[str, dict[str, int]]:
+    """Dates factices qui remplacent une date inconnue : 1900-01-01 ou 1970-01-01 mis par
+    défaut, 1899-12-30 (cellule Excel vide convertie), 9999-12-31 pour « sans date de fin ».
+    Elles passent tous les contrôles de format mais faussent les âges, les durées et les
+    tris. Une colonne est examinée si au moins `min_share` de ses valeurs non vides sont des
+    dates (colonne datetime ou texte dans un format connu) ; on compte chaque date factice
+    et les autres dates après `future_year`. Renvoie, par colonne, le nombre de chaque cas."""
+    if not 0 < min_share <= 1:
+        raise ValueError("min_share doit être dans ]0, 1]")
+    out: dict[str, dict[str, int]] = {}
+    for c in df.columns:
+        col = df[c].dropna()
+        if col.empty or pd.api.types.is_numeric_dtype(col):
+            continue
+        if pd.api.types.is_datetime64_any_dtype(col):
+            parts = pd.DataFrame({"y": col.dt.year, "m": col.dt.month, "d": col.dt.day})
+        else:
+            s = col.astype("string").str.strip()
+            s = s[s != ""]
+            if s.empty:
+                continue
+            parts = pd.DataFrame(index=s.index, columns=["y", "m", "d"], dtype="float")
+            for pattern in _DATE_PARTS.values():
+                got = s.str.extract(f"^{pattern}$").astype("float")
+                parts = parts.fillna(got[["y", "m", "d"]])
+            ok = parts["m"].between(1, 12) & parts["d"].between(1, 31)
+            if ok.mean() < min_share:
+                continue
+            parts = parts[ok]
+        counts: dict[str, int] = {}
+        keys = list(zip(parts["y"].astype(int), parts["m"].astype(int), parts["d"].astype(int)))
+        for key in keys:
+            label = SENTINEL_DATES.get(key) or (f"après {future_year}" if key[0] > future_year else None)
+            if label:
+                counts[label] = counts.get(label, 0) + 1
+        if counts:
+            out[c] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
+    return out

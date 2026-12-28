@@ -44,7 +44,7 @@ Le **domaine** d'une colonne combine deux aspects, décrits dans une **ontologie
 ontologies/finance.yaml     Ontologie : concepts, propriétés (sens + domaine), règles
 src/domaine/
   ontology.py               Chargement YAML -> graphe networkx, sous-graphes
-  profiling.py              Profil de colonne : type dominant, exemples, index technique ; contrôles avant annotation (colonnes constantes, identifiants, manquants déguisés, colonnes numériques polluées par du texte, mêmes catégories écrites de plusieurs façons, dates écrites dans plusieurs formats, codes postaux qui ont perdu leur zéro initial, nombres à virgule décimale lus comme du texte, espaces et caractères invisibles qui cassent les jointures, valeurs saisies dans une autre unité ×100 / ×1000, textes coupés à une longueur fixe par un export)
+  profiling.py              Profil de colonne : type dominant, exemples, index technique ; contrôles avant annotation (colonnes constantes, identifiants, manquants déguisés, colonnes numériques polluées par du texte, mêmes catégories écrites de plusieurs façons, dates écrites dans plusieurs formats, codes postaux qui ont perdu leur zéro initial, nombres à virgule décimale lus comme du texte, espaces et caractères invisibles qui cassent les jointures, valeurs saisies dans une autre unité ×100 / ×1000, textes coupés à une longueur fixe par un export, dates factices mises à la place d'une date inconnue : 1900-01-01, 1970-01-01, zéro d'Excel 1899-12-30, 9999-12-31)
   embeddings.py             TF-IDF / Transformer derrière une même interface (benchmark)
   conformity.py             Aspect numérique : part des valeurs dans le domaine d'une propriété
   detection.py              Raffinage -> score combiné -> sélection des domaines -> règles
