@@ -477,3 +477,40 @@ def sentinel_dates(df: pd.DataFrame, min_share: float = 0.8, future_year: int = 
         if counts:
             out[c] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
     return out
+
+
+def _nines(k: int) -> int:
+    return int("9" * k)
+
+
+SENTINEL_NUMBERS = frozenset([-1] + [s * _nines(k) for k in range(2, 8) for s in (1, -1)])
+
+
+def sentinel_numbers(df: pd.DataFrame, min_count: int = 3,
+                     candidates: frozenset[int] = SENTINEL_NUMBERS) -> dict[str, dict[int, int]]:
+    """Codes numériques mis à la place d'une valeur inconnue : -1, 99, 999, 9999, -999…
+    Un âge à 999 ou un montant à -1 passe le contrôle de type mais fausse moyennes et
+    sommes. Une valeur candidate est signalée si elle apparaît au moins `min_count` fois
+    et se trouve hors de l'étendue des autres valeurs de la colonne (au-dessus du maximum,
+    au-dessous du minimum, ou négative dans une colonne sinon positive). Les colonnes non
+    numériques sont ignorées. Renvoie, par colonne, le nombre d'occurrences de chaque code."""
+    if min_count < 1:
+        raise ValueError("min_count doit valoir au moins 1")
+    out: dict[str, dict[int, int]] = {}
+    for c in df.columns:
+        s = pd.to_numeric(df[c], errors="coerce") if not pd.api.types.is_bool_dtype(df[c]) else None
+        if s is None or s.notna().mean() < 0.8 or df[c].notna().sum() == 0:
+            continue
+        s = s.dropna()
+        is_cand = s.isin(list(candidates))
+        rest = s[~is_cand]
+        if rest.empty:
+            continue
+        lo, hi = rest.min(), rest.max()
+        counts: dict[int, int] = {}
+        for v, n in s[is_cand].value_counts().items():
+            if n >= min_count and (v > hi or v < lo):
+                counts[int(v)] = int(n)
+        if counts:
+            out[c] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
+    return out
